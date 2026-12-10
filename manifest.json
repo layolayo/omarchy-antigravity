@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.layolayo.omantigravity",
+  "name": "Antigravity Pulse",
+  "version": "2.0.0",
+  "author": "layolayo",
+  "license": "MIT",
+  "description": "Omarchy-native Antigravity quota, Cloud Service capacity, and latency monitor wired directly to Omarchy's agent usage collector.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Antigravity Pulse",
+    "description": "Monitors Antigravity quota from Omarchy's native collector alongside live Cloud Service capacity, turn latency, and opt-in network probes.",
+    "category": "AI",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "barMetric": "lowest",
+      "barIcon": "λ",
+      "showPercentageInBar": true,
+      "alertThresholdPct": 20,
+      "latencyPollSec": 60,
+      "enableNotifications": true,
+      "enableNetworkHealth": false
+    },
+    "schema": [
+      {
+        "key": "barMetric",
+        "type": "enum",
+        "label": "Bar metric",
+        "options": ["lowest", "session", "weekly"],
+        "defaultValue": "lowest",
+        "description": "Which remaining quota window to display on the bar."
+      },
+      {
+        "key": "barIcon",
+        "type": "string",
+        "label": "Bar icon",
+        "defaultValue": "λ",
+        "description": "Glyph shown before the quota percentage on the bar."
+      },
+      {
+        "key": "showPercentageInBar",
+        "type": "boolean",
+        "label": "Show percentage on bar",
+        "defaultValue": true
+      },
+      {
+        "key": "alertThresholdPct",
+        "type": "integer",
+        "label": "Low quota alert threshold (%)",
+        "min": 5,
+        "max": 50,
+        "step": 5,
+        "defaultValue": 20
+      },
+      {
+        "key": "latencyPollSec",
+        "type": "integer",
+        "label": "Latency poll interval (seconds)",
+        "min": 15,
+        "max": 600,
+        "step": 15,
+        "defaultValue": 60
+      },
+      {
+        "key": "enableNotifications",
+        "type": "boolean",
+        "label": "Desktop notifications",
+        "defaultValue": true,
+        "description": "Send desktop alerts for low quota, Google server capacity errors, and high turn latency."
+      },
+      {
+        "key": "enableNetworkHealth",
+        "type": "boolean",
+        "label": "Active network probes",
+        "defaultValue": false,
+        "description": "Perform opt-in ICMP ping and HTTPS TTFB probes to daily-cloudcode-pa.googleapis.com (disabled by default)."
+      }
+    ]
+  }
+}
