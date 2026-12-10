@@ -26,12 +26,6 @@ Inspired by [asdfsnlr/omantigravity](https://github.com/asdfsnlr/omantigravity),
 ```bash
 omarchy plugin add https://github.com/layolayo/omarchy-antigravity.git --enable
 ```
-Or manually:
-```bash
-git clone https://github.com/layolayo/omarchy-antigravity.git ~/.config/omarchy/plugins/io.github.layolayo.omantigravity
-omarchy plugin validate ~/.config/omarchy/plugins/io.github.layolayo.omantigravity
-omarchy bar put io.github.layolayo.omantigravity --section right
-```
 
 ## Removal
 ```bash
