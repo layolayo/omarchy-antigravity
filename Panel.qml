@@ -550,11 +550,7 @@ Panel {
           title: strings.t("title")
           meta: {
             var top = root.agyRecord && root.agyRecord.today ? root.agyRecord.today.topModel : ""
-            var acct = root.agyRecord ? root.agyRecord.accountName : ""
-            if (top && acct) return top + " · " + acct
-            if (top) return top
-            if (acct) return acct
-            return strings.t("subtitle.default")
+            return top ? top : strings.t("subtitle.default")
           }
           foreground: root.hasAlerts ? root.urgent : root.fg
           fontFamily: root.fontFamily
