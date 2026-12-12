@@ -6,7 +6,7 @@ An Omarchy-native shell bar widget and panel that connects directly to Omarchy's
 
 ## Background & Credits
 Inspired by [asdfsnlr/omantigravity](https://github.com/asdfsnlr/omantigravity), this plugin is a **clean-room rebuild from scratch** (zero original code carried over) designed natively around Omarchy's current shell plugin architecture:
-- **Zero duplicate `agy` CLI polling** — watches Omarchy's native `agy.json` live via QML `FileView` instead of spawning `agy -p /usage` on a timer.
+- **Zero duplicate `agy` CLI polling** — reads Omarchy's native `agy.json` via a bounded helper (`scripts/read_usage.py`, 256 KiB cap, symlink/FIFO hardened) instead of spawning `agy -p /usage` on a timer.
 - **Native Omarchy standards** — built on `BarWidget` / `KeyboardPanel`, `Commons.Color`, `Style.duration`, `Text.PlainText`, and `Commons.Translations` (`i18n/`).
 - **Hardened local telemetry** — strict fd-chain binary verification, FIFO/symlink resistance, 1 MiB bounded log tail reads, SSRF host allowlisting, and zero trace leakage.
 
@@ -18,7 +18,7 @@ Inspired by [asdfsnlr/omantigravity](https://github.com/asdfsnlr/omantigravity),
 
 ## Dependencies
 - **Omarchy Quattro** (`omarchy-shell` / Quickshell) with the built-in `omarchy-agent-usage-update` collector producing `~/.local/state/omarchy/agents/usage/agy.json`.
-- **Python 3** (`/usr/bin/python3`, standard library only — no third-party `pip` packages) for `scripts/check_latency.py`.
+- **Python 3** (`/usr/bin/python3`, standard library only — no third-party `pip` packages) for `scripts/read_usage.py` and `scripts/check_latency.py`.
 - **Optional — Desktop notifications:** `libnotify` (`/usr/bin/notify-send`).
 - **Optional — Active network probes (disabled by default):** `iputils` (`/usr/bin/ping`) and `curl` (`/usr/bin/curl`).
 

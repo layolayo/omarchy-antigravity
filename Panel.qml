@@ -89,7 +89,7 @@ Panel {
   // ── Paths & Trusted Environments ────────────────────────────────────────────
   readonly property string homeDir: Quickshell.env("HOME") || ""
   readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (homeDir + "/.local/state")
-  readonly property string agyUsagePath: stateHome + "/omarchy/agents/usage/agy.json"
+  readonly property int maxPayloadChars: 32768
 
   readonly property string python3Bin: "/usr/bin/python3"
   readonly property string notifySendBin: "/usr/bin/notify-send"
@@ -102,7 +102,7 @@ Panel {
     "WAYLAND_DISPLAY": Quickshell.env("WAYLAND_DISPLAY") || "",
     "DBUS_SESSION_BUS_ADDRESS": Quickshell.env("DBUS_SESSION_BUS_ADDRESS") || ""
   })
-  readonly property var pythonEnv: ({ "HOME": homeDir })
+  readonly property var pythonEnv: ({ "HOME": homeDir, "XDG_STATE_HOME": stateHome })
   readonly property var omarchyEnv: Object.assign({}, sessionEnv, {
     "OMARCHY_PATH": Quickshell.env("OMARCHY_PATH") || "",
     "USER": Quickshell.env("USER") || "",
@@ -193,6 +193,13 @@ Panel {
     return value
   }
 
+  function refreshUsage() {
+    if (usageProc.running) return
+    var scriptPath = pathFromUrl(Qt.resolvedUrl("scripts/read_usage.py"))
+    usageProc.command = [root.python3Bin, scriptPath]
+    usageProc.running = true
+  }
+
   function refreshLatency() {
     if (latencyProc.running) return
     var scriptPath = pathFromUrl(Qt.resolvedUrl("scripts/check_latency.py"))
@@ -204,7 +211,7 @@ Panel {
 
   function refreshAll() {
     root.nowMs = Date.now()
-    agyFile.reload()
+    refreshUsage()
     refreshLatency()
     if (!omarchyUsageProc.running) {
       var omarchyPath = Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy"
@@ -317,7 +324,7 @@ Panel {
     else {
       open()
       root.nowMs = Date.now()
-      agyFile.reload()
+      refreshUsage()
       refreshLatency()
     }
   }
@@ -332,7 +339,7 @@ Panel {
 
   Component.onCompleted: {
     applySettings()
-    agyFile.reload()
+    refreshUsage()
     refreshLatency()
   }
 
@@ -341,30 +348,8 @@ Panel {
   onOpenedChanged: {
     if (opened) {
       root.nowMs = Date.now()
-      agyFile.reload()
+      refreshUsage()
       refreshLatency()
-    }
-  }
-
-  // ── Omarchy Native Usage Record Watcher ─────────────────────────────────────
-  FileView {
-    id: agyFile
-    path: root.agyUsagePath
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-    onLoaded: {
-      var raw = String(text() || "")
-      var key = raw.replace(/"updatedAt"\s*:\s*"[^"]*"/, "")
-      if (root.agyRecord && key === root.agyParsedKey) return
-      var parsed = Model.parseAgyRecord(raw)
-      if (parsed) {
-        root.agyRecord = parsed
-        root.agyParsedKey = key
-        root.nowMs = Date.now()
-        if (root.isStartingUp) root.seedHistoricalAlerts()
-        else root.checkAndNotify()
-      }
     }
   }
 
@@ -384,7 +369,7 @@ Panel {
     repeat: true
     onTriggered: {
       root.nowMs = Date.now()
-      agyFile.reload()
+      root.refreshUsage()
       root.refreshLatency()
     }
   }
@@ -395,6 +380,16 @@ Panel {
     running: root.opened
     repeat: true
     onTriggered: root.nowMs = Date.now()
+  }
+
+  Timer {
+    id: usageWatchdog
+    interval: 10000
+    running: usageProc.running
+    repeat: false
+    onTriggered: {
+      if (usageProc.running) usageProc.running = false
+    }
   }
 
   Timer {
@@ -409,6 +404,28 @@ Panel {
 
   // ── Processes ───────────────────────────────────────────────────────────────
   Process {
+    id: usageProc
+    clearEnvironment: true
+    environment: root.pythonEnv
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var raw = String(text || "").trim()
+        if (raw.length === 0 || raw.length > root.maxPayloadChars || raw.indexOf("{") !== 0) return
+        if (root.agyRecord && raw === root.agyParsedKey) return
+        var parsed = Model.parseAgyRecord(raw)
+        if (parsed) {
+          root.agyRecord = parsed
+          root.agyParsedKey = raw
+          root.nowMs = Date.now()
+          if (root.isStartingUp) root.seedHistoricalAlerts()
+          else root.checkAndNotify()
+        }
+      }
+    }
+  }
+
+  Process {
     id: latencyProc
     clearEnvironment: true
     environment: root.pythonEnv
@@ -416,7 +433,7 @@ Panel {
       waitForEnd: true
       onStreamFinished: {
         var raw = String(text || "").trim()
-        if (raw.length > 0 && raw.indexOf("{") === 0) {
+        if (raw.length > 0 && raw.length <= root.maxPayloadChars && raw.indexOf("{") === 0) {
           try {
             root.latencyData = JSON.parse(raw)
             if (root.isStartingUp) root.seedHistoricalAlerts()
@@ -431,7 +448,7 @@ Panel {
     id: omarchyUsageProc
     clearEnvironment: true
     environment: root.omarchyEnv
-    onExited: agyFile.reload()
+    onExited: root.refreshUsage()
   }
 
   Process {

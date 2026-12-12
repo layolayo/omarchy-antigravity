@@ -48,11 +48,18 @@ function formatModelName(rawKey) {
   return effort ? (label + " · " + effort) : label
 }
 
+var MAX_RAW_CHARS = 65536
+var MAX_LIMITS = 16
+var MAX_MODELS = 64
+
 function pickTopModel(tokensByModel) {
   if (!tokensByModel || typeof tokensByModel !== "object") return ""
   var bestKey = ""
   var bestVal = -1
+  var seen = 0
   for (var k in tokensByModel) {
+    if (seen >= MAX_MODELS) break
+    seen++
     var v = Number(tokensByModel[k]) || 0
     if (k !== "unknown" && k.length <= 64 && v > bestVal) {
       bestVal = v
@@ -64,17 +71,21 @@ function pickTopModel(tokensByModel) {
 
 function parseAgyRecord(rawText) {
   if (!rawText) return null
+  var str = String(rawText)
+  if (str.length > MAX_RAW_CHARS) return null
   var parsed
   try {
-    parsed = JSON.parse(String(rawText))
+    parsed = JSON.parse(str)
   } catch (e) {
     return null
   }
   if (!parsed || typeof parsed !== "object") return null
+  if (parsed.status && parsed.status !== "ok") return null
 
   var rawLimits = Array.isArray(parsed.limits) ? parsed.limits : []
+  var limitCount = Math.min(rawLimits.length, MAX_LIMITS)
   var limits = []
-  for (var i = 0; i < rawLimits.length; i++) {
+  for (var i = 0; i < limitCount; i++) {
     var item = rawLimits[i]
     if (!item || typeof item !== "object") continue
     var usedFrac = clamp01(item.percent)
@@ -89,7 +100,7 @@ function parseAgyRecord(rawText) {
       usedFraction: usedFrac,
       remainingFraction: remFrac,
       remainingPct: remPct,
-      resetsAt: item.resetsAt ? String(item.resetsAt) : ""
+      resetsAt: item.resetsAt ? String(item.resetsAt).slice(0, 64) : ""
     })
   }
 
